@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Secrets
+.env
+
+# Data: raw dumps and the built database are recreated by scripts/build_db.py
+data/
+dataset/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Evaluation runs (the latest report is copied into DECISIONS.md)
+eval/results/*
+!eval/results/.gitkeep
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

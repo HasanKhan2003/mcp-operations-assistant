@@ -1,0 +1,35 @@
+[project]
+name = "mcp-operations-assistant"
+version = "0.1.0"
+description = "An MCP server over an HR database, plus a web host that shows every protocol message."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "mcp>=2.3,<3",
+    "fastapi>=0.165",
+    "uvicorn[standard]>=0.56",
+    "openai>=3.66",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "httpx>=0.28",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hr_mcp", "src/host"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
