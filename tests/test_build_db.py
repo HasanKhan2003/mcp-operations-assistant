@@ -90,6 +90,16 @@ def test_broken_reference_fails(tmp_path):
     assert not (tmp_path / "hr.db").exists()
 
 
+def test_overlapping_assignments_fail(tmp_path):
+    """Two departments at once for one person would break the tools' counts."""
+    raw = tmp_path / "raw"
+    fixture_data.write_dumps(raw)
+    bad_rows = fixture_data.DEPT_EMP + [(10001, "d001", "1990-01-01", "1991-01-01")]  # inside 10001's d004 spell
+    (raw / "load_dept_emp.dump").write_text(fixture_data.dump_text("dept_emp", bad_rows))
+    with pytest.raises(BuildError, match="dept_emp: 1 records overlap"):
+        build(raw, tmp_path / "hr.db", expected_counts=None)
+
+
 def test_missing_dump_fails(tmp_path):
     raw = tmp_path / "raw"
     fixture_data.write_dumps(raw)

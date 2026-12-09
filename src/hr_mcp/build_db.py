@@ -14,7 +14,8 @@ Steps:
    statement for the expected table. The dumps are downloaded files, so they
    are not executed until they pass this check.
 3. Load them into a new database file, add indexes, and check row counts
-   and foreign keys against the published figures.
+   and foreign keys against the published figures, and that no employee has
+   two departments, titles or salaries on the same date.
 4. Write the ``meta`` facts and move the finished file into place. A failed
    build never leaves a half-built ``hr.db`` behind.
 """
@@ -125,6 +126,19 @@ def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
     return {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in SOURCE_TABLES}
 
 
+def overlapping_records(conn: sqlite3.Connection, table: str) -> int:
+    """Rows that start before an earlier row for the same employee has ended."""
+    sql = f"""
+        SELECT COUNT(*) FROM (
+            SELECT from_date,
+                   MAX(to_date) OVER (PARTITION BY emp_no ORDER BY from_date, to_date
+                                      ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS earlier_end
+            FROM {table})
+        WHERE from_date < earlier_end
+    """
+    return conn.execute(sql).fetchone()[0]
+
+
 def data_end_date(conn: sqlite3.Connection) -> str:
     """Latest real date in the data: the dataset's 'today'."""
     parts = []
@@ -164,6 +178,12 @@ def build(raw_dir: Path, out: Path, expected_counts: dict[str, int] | None = EXP
         broken = conn.execute("PRAGMA foreign_key_check").fetchall()
         if broken:
             raise BuildError(f"{len(broken)} rows reference missing records, first: {broken[0]}")
+
+        # The tools rely on each person having at most one department, title and salary on any date.
+        for table in ("dept_emp", "titles", "salaries"):
+            overlaps = overlapping_records(conn, table)
+            if overlaps:
+                raise BuildError(f"{table}: {overlaps} records overlap an earlier record for the same employee")
 
         meta = {
             "data_end_date": data_end_date(conn),

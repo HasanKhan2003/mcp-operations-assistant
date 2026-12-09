@@ -19,6 +19,7 @@ What you built and how the pieces fit. Five lines, no more.
 | No free-form SQL tool; each tool has typed, bounded arguments | A `run_query` tool | The model cannot guess table or column names or write a query that changes data. |
 | Unknown arguments are refused, not ignored | The SDK default (drops them silently) | A misspelt filter such as `department` instead of `dept_no` would otherwise return unfiltered results that look correct. |
 | Keyset pagination on `emp_no`, cursor tied to a fingerprint of the filters | OFFSET paging | Stays fast on deep pages of 240k rows; a cursor reused with other filters is refused instead of returning a wrong page. |
+| Summary tools (`salary_summary`, `hiring_summary`) compute figures in SQL | Letting the model page through rows and add them up | An average over 61,386 people would take over 1,200 pages and the model would do the arithmetic; one call returns exact figures. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me
@@ -28,11 +29,13 @@ What you built and how the pieces fit. Five lines, no more.
 - Only 240,124 of the 300,024 employees are current. Leaving is not recorded directly; it can only be read from the last record's end date.
 - Salaries have no currency.
 - The source dumps use two layouts (first row on the `INSERT` line, or on the next line).
+- 149,733 employees (about half) have a hire date earlier than their first department assignment; for example 10010 was hired in 1989 and first assigned in 1996. Department-based tools treat them as having no department in that gap and say so, rather than guessing one.
 - 29 department assignments start and end on the same day (for example 21076 in d005 on 1993-07-25). Picking an employee's latest department by `from_date` returns two rows for them and inflated the "former" count (59,929 instead of 59,900). The tools pick by `to_date`, which is unique per employee, and the counts now reconcile: 240,124 current + 59,900 former = 300,024.
 
 ## 4. What I tried that did not work
 
 - Finding each employee's latest department with a correlated `ORDER BY ... LIMIT 1` subquery: an unfiltered search took 4.4 s on the full data. Using `to_date = '9999-01-01'` for current staff and `MAX(to_date)` only where needed brought it to about 1 s.
+- Letting SQLite choose the join order for salaries on a date: it scanned the 2.8M salary rows by date range and took 11.7 s. `CROSS JOIN` fixes the order (department rows first, then each person's salary through the `(emp_no, to_date)` index): 1.4 s.
 
 ## 5. Results
 

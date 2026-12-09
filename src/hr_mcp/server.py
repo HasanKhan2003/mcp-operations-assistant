@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from hr_mcp import __version__
 from hr_mcp.db import Database
 from hr_mcp.tools.read import register_read_tools
+from hr_mcp.tools.reports import register_report_tools
 
 INSTRUCTIONS = """\
 HR records for a company of 300,024 employees in 9 departments, 1985 to 2002.
@@ -69,6 +70,7 @@ def create_server(db_path: str | Path) -> HRServer:
     db = Database(db_path)
     server = HRServer("hr-records", version=__version__, instructions=INSTRUCTIONS)
     register_read_tools(server, db)
+    register_report_tools(server, db)
     server.finalize()
     return server
 

@@ -105,3 +105,58 @@ class DepartmentMemberPage(BaseModel):
     returned: int
     next_cursor: str | None
     employees: list[DepartmentMember]
+
+
+class ManagerTerm(BaseModel):
+    emp_no: int
+    name: str
+    from_date: str
+    to_date: str | None
+
+
+class DepartmentManagers(BaseModel):
+    dept_no: str
+    department: str
+    managers: list[ManagerTerm] = Field(description="Every manager of the department, oldest first")
+
+
+class EmployeeManager(BaseModel):
+    emp_no: int
+    employee_name: str
+    on_date: str
+    dept_no: str = Field(description="The employee's department on on_date")
+    department: str
+    manager: ManagerTerm | None = Field(description="That department's manager on on_date; null if none recorded")
+    is_own_manager: bool = Field(description="True when the employee was the department's manager on that date")
+
+
+class SalaryGroup(BaseModel):
+    group: str
+    dept_no: str | None = None
+    employees: int
+    min_salary: int
+    avg_salary: int = Field(description="Mean, rounded to a whole number")
+    max_salary: int
+
+
+class SalarySummary(BaseModel):
+    as_of: str
+    group_by: Literal["department", "title"]
+    dept_no: str | None = Field(description="Department filter applied, if any")
+    groups: list[SalaryGroup]
+    overall: SalaryGroup = Field(description="All employees covered by this summary")
+
+
+class HiringYear(BaseModel):
+    year: int
+    hired: int
+    still_employed: int = Field(description="Of those hired that year, how many were still employed on 2002-08-01")
+
+
+class HiringSummary(BaseModel):
+    dept_no: str | None = Field(description="Department filter: employees whose first assignment was there")
+    department: str | None
+    from_year: int
+    to_year: int
+    total_hired: int
+    years: list[HiringYear]

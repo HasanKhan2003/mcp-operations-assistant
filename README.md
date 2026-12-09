@@ -52,6 +52,10 @@ hand. It looks for the database at `data/hr.db` in the project folder; set
 | `search_employees` | Find employees by name, department, title, gender, hire dates or status; paged |
 | `get_employee` | One employee's department, title and salary history |
 | `list_department_employees` | Who was in a department on a date, with their title then; paged |
+| `get_department_managers` | Every manager of a department, with the dates of each term |
+| `get_employee_manager` | An employee's department and manager on a date (follows transfers and manager changes) |
+| `salary_summary` | Count, minimum, average and maximum salary by department or title on a date |
+| `hiring_summary` | Hires per year, and how many of each year's hires were still employed on 2002-08-01 |
 
 All dates default to 2002-08-01, the last date in the data.
 
