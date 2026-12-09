@@ -25,6 +25,8 @@ What you built and how the pieces fit. Five lines, no more.
 | Rules re-checked inside `BEGIN IMMEDIATE`; update, insert and audit row in one transaction | Checking once at preview time | Data can change between preview and confirm; a failure mid-way (tested by removing the audit table) leaves nothing half-written. |
 | Transferring a department's current manager is refused | Allowing it | It would leave the department with no manager, and choosing a new one is a separate decision this tool does not make. |
 | Resources for context (schema, codebook, department overview, audit log); prompts for three repeated tasks | Putting all of it in tool descriptions | Context the model or user reads once does not need to be in every tool call. The audit log as a resource makes changes visible outside the tool that made them. |
+| A thin line check in front of the SDK's stdio transport (`hr_mcp/stdio.py`) | The SDK transport as is | The SDK drops a line that is not valid JSON-RPC and sends nothing back, so the client waits forever. The check answers -32700 / -32600 as JSON-RPC 2.0 requires; valid lines pass through untouched. |
+| Protocol tests drive the server as a subprocess with raw JSON-RPC, no client library | Testing only through the SDK client | Checks the bytes a real client receives: one JSON object per line, LF endings, correct error codes, the process surviving bad input. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me

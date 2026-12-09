@@ -33,6 +33,23 @@ repository, checks each file's SHA-256, checks that the files contain only
 counts and foreign keys. It takes under a minute and produces a database of
 about 450 MB. Run it again with `--force` to rebuild.
 
+## Tests
+
+```bash
+uv run pytest
+```
+
+| File | Covers |
+|---|---|
+| `tests/test_build_db.py` | Database build: checksums, rejecting non-INSERT SQL, row counts, foreign keys, overlaps |
+| `tests/test_read_tools.py`, `tests/test_report_tools.py` | Every read tool, paging, cursors, argument checking |
+| `tests/test_transfer.py` | Preview, token rules, every refusal, audit log, rollback on failure |
+| `tests/test_resources_prompts.py` | Resources and prompts, including bad arguments |
+| `tests/test_stdio_protocol.py` | The server as a separate process: handshake, raw JSON-RPC, broken messages, exit behaviour |
+
+The tests build a 10-employee database in the same format as the real dumps, so they run in
+seconds without the 170 MB download.
+
 ## Run the MCP server
 
 ```bash

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import inspect
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
+import anyio
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
@@ -19,9 +21,10 @@ from mcp.types import INVALID_PARAMS
 from pydantic import ValidationError
 
 from hr_mcp import __version__
-from hr_mcp.db import Database
+from hr_mcp.db import Database, DatabaseMissing
 from hr_mcp.prompts import register_prompts
 from hr_mcp.resources import register_resources
+from hr_mcp.stdio import serve_stdio
 from hr_mcp.tools.read import register_read_tools
 from hr_mcp.tools.reports import register_report_tools
 from hr_mcp.tools.write import TokenSigner, register_write_tools
@@ -112,7 +115,12 @@ def main() -> None:
     db_path = Path(os.environ.get("HR_DB_PATH", "data/hr.db"))
     if not db_path.is_absolute():
         db_path = PROJECT_ROOT / db_path
-    create_server(db_path).run("stdio")
+    try:
+        server = create_server(db_path)
+    except DatabaseMissing as exc:
+        print(f"hr-mcp: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
+    anyio.run(serve_stdio, server)
 
 
 if __name__ == "__main__":
