@@ -6,7 +6,7 @@
 2. An MCP server (`hr-mcp`, official Python SDK, stdio) offers 8 read tools, 1 guarded write tool (`transfer_employee`), 4 resources and 3 prompts.
 3. A FastAPI web host starts the server as a child process, talks to it over MCP, and lets a Groq model (`openai/gpt-oss-120b`) choose which tools to call.
 4. The page shows the tools, a question box, the answer, an approval card for writes, and a live log of every protocol and model message.
-5. `eval/run_eval.py` runs 15 questions with SQL-computed answers through the host; VS Code + GitHub Copilot proves the server works with a real client.
+5. `eval/run_eval.py` runs 15 questions with SQL-computed answers through the host; VS Code + GitHub Copilot proves the server works with a real client; the host is deployed on Render behind a password.
 
 ## 2. Key decisions
 
@@ -46,10 +46,10 @@ The full run made **34 model calls**. Runs 3 and 4 together: all 15 questions pa
 
 ## 6. What I would do with one more week
 
-1. **Add Streamable HTTP with authentication and deploy the host.** Web clients such as claude.ai can only reach remote servers, and it gives reviewers a live link.
+1. **Add Streamable HTTP with authentication to the MCP server.** The web host is deployed, but the MCP server itself only speaks stdio, so web clients such as claude.ai, which can only reach remote servers, cannot use it directly.
 2. **Run the evaluation several times and compare models.** One run per change is weak evidence for a model that does not always choose the same steps; repeats would show how often each question passes, and whether a smaller model (`gpt-oss-20b`) is good enough.
 3. **Send fewer tokens per question.** Shorter tool descriptions, or sending only the tools a question needs, would avoid the free tier's 8,000 tokens-per-minute limit, which multi-step questions such as the department report hit.
-4. **User log-in with role-based permissions.** Users would sign in, and their role would decide what they may do: for example a "viewer" can ask questions, while an "HR manager" can also approve changes such as transfers. The audit log would then record who approved each change.
+4. **User log-in with role-based permissions.** The deployed demo has one shared password for everyone. With individual accounts, each user's role would decide what they may do: for example a "viewer" can ask questions, while an "HR manager" can also approve changes such as transfers. The audit log would then record who approved each change.
 5. **Follow-up questions.** Each question currently starts a new conversation, so "What is his salary?" after "Who is employee 10001?" does not work. Keeping the conversation between questions would make it a real chat assistant.
 
 ## 7. Time spent

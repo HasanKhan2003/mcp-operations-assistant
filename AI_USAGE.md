@@ -18,6 +18,7 @@
 | Tests (201) | Claude | Kept; they run on my machine |
 | Evaluation questions, answer key and runner | Claude | Kept; scoring and connection handling changed after my real runs failed |
 | Proof with a real client | GitHub Copilot (VS Code) | Screenshots and transcript of a real session |
+| Deployment: Dockerfile, the site password, Render settings | Claude | Kept; I created the Render service, set the password and the key, and checked the live site |
 | README and this log | Claude | Edited for what goes in the repository |
 
 ## One thing the AI got wrong

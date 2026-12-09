@@ -15,6 +15,10 @@ whole exchange.
 - **Real client proof**: the same server used from VS Code + GitHub Copilot
   ([`docs/real-client/`](docs/real-client/)).
 
+**Live demo:** <https://mcp-operations-assistant.onrender.com/> (password protected; the password
+is in the submission email). It runs on Render's free plan, so after 15 minutes without visitors
+it sleeps, and the first visit then takes about a minute to load.
+
 Design decisions and what did not work are in [DECISIONS.md](DECISIONS.md); how AI tools were used
 is in [AI_USAGE.md](AI_USAGE.md).
 
@@ -423,11 +427,20 @@ docker build -t hr-mcp .
 docker run -p 8000:8000 -e LLM_API_KEY=your-key -e ACCESS_PASSWORD=choose-one hr-mcp
 ```
 
-On a hosting platform that builds from a Dockerfile (for example Render's free web service):
+The live demo at <https://mcp-operations-assistant.onrender.com/> runs on **Render's free web
+service**, built from this Dockerfile:
 
-1. Create a web service from this repository; the platform detects the `Dockerfile`.
-2. Set the environment variables `LLM_API_KEY` (secret) and `ACCESS_PASSWORD`.
+1. On Render, create a **Web Service** from this repository; Render detects the `Dockerfile`
+   (runtime **Docker**, instance type **Free**).
+2. Add the environment variables `LLM_API_KEY` and `ACCESS_PASSWORD`.
 3. Set the health check path to `/api/health` (it stays open without the password).
+
+The first build takes about 5 to 10 minutes because it downloads the data and builds the database.
+Each push to `main` deploys again.
+
+What to expect on the free plan: the service sleeps after 15 minutes without visitors and takes
+about a minute to wake up; it has a tenth of a CPU, so heavy questions are slower than locally; and
+its disk is not kept, so transfers made in the demo are undone when it restarts.
 
 Set `ACCESS_PASSWORD` on any public deployment: without it, anyone with the link can spend the
 LLM quota and approve transfers. Changes made in a deployed demo last until the container
