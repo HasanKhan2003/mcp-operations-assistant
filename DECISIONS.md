@@ -24,6 +24,7 @@ What you built and how the pieces fit. Five lines, no more.
 | Token = HMAC over arguments + the assignment being closed + expiry, key held in server memory | Storing pending tokens in the database | No extra state to clean up. Reuse fails by itself, because applying changes the current assignment the token was signed over. |
 | Rules re-checked inside `BEGIN IMMEDIATE`; update, insert and audit row in one transaction | Checking once at preview time | Data can change between preview and confirm; a failure mid-way (tested by removing the audit table) leaves nothing half-written. |
 | Transferring a department's current manager is refused | Allowing it | It would leave the department with no manager, and choosing a new one is a separate decision this tool does not make. |
+| Resources for context (schema, codebook, department overview, audit log); prompts for three repeated tasks | Putting all of it in tool descriptions | Context the model or user reads once does not need to be in every tool call. The audit log as a resource makes changes visible outside the tool that made them. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me

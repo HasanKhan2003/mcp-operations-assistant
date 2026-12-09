@@ -73,6 +73,23 @@ current manager.
 
 All dates default to 2002-08-01, the last date in the data.
 
+### Resources
+
+| URI | Contents |
+|---|---|
+| `hr://schema` | Tables, columns and keys |
+| `hr://codebook` | Conventions: the 2002-08-01 data end, current vs former, department codes, salaries |
+| `hr://departments/{dept_no}` | One department: headcount, manager, headcount by title, manager history |
+| `hr://audit-log` | The 50 most recent changes made through `transfer_employee` |
+
+### Prompts
+
+| Prompt | Arguments | Task |
+|---|---|---|
+| `employee_profile_review` | `emp_no` | Summarise one employee's record from `get_employee` and `get_employee_manager` |
+| `department_report` | `dept_no`, `as_of` (optional) | Headcount, manager history, salary by title and hiring per year |
+| `transfer_check` | `emp_no`, `to_dept_no` | Check the employee and get a transfer preview; apply only after approval |
+
 ## Data source
 
 MySQL "employees" sample database. Original data by Fusheng Wang and Carlo Zaniolo; relational schema by Giuseppe Maxia; maintained at

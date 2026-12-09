@@ -14,10 +14,14 @@ from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.shared.exceptions import MCPError
+from mcp.types import INVALID_PARAMS
 from pydantic import ValidationError
 
 from hr_mcp import __version__
 from hr_mcp.db import Database
+from hr_mcp.prompts import register_prompts
+from hr_mcp.resources import register_resources
 from hr_mcp.tools.read import register_read_tools
 from hr_mcp.tools.reports import register_report_tools
 from hr_mcp.tools.write import TokenSigner, register_write_tools
@@ -69,12 +73,32 @@ class HRServer(MCPServer):
         return await super().call_tool(name, arguments, context)
 
 
+    async def get_prompt(self, name: str, arguments: dict[str, Any] | None = None, context=None):
+        """Refuse an unknown prompt, missing or unknown arguments with a clear invalid-params error.
+
+        The SDK reports these as a generic internal error (-32603) without the reason.
+        """
+        prompt = self._prompt_manager.get_prompt(name)
+        if prompt is None:
+            raise MCPError(INVALID_PARAMS, f"Unknown prompt: {name}")
+        args = arguments or {}
+        known = {a.name for a in prompt.arguments or []}
+        required = {a.name for a in prompt.arguments or [] if a.required}
+        if unknown := sorted(set(args) - known):
+            raise MCPError(INVALID_PARAMS, f"Unknown argument(s) for {name}: {', '.join(unknown)}")
+        if missing := sorted(required - set(args)):
+            raise MCPError(INVALID_PARAMS, f"Missing argument(s) for {name}: {', '.join(missing)}")
+        return await super().get_prompt(name, arguments, context)
+
+
 def create_server(db_path: str | Path, signer: TokenSigner | None = None) -> HRServer:
     db = Database(db_path)
     server = HRServer("hr-records", version=__version__, instructions=INSTRUCTIONS)
     register_read_tools(server, db)
     register_report_tools(server, db)
     register_write_tools(server, db, signer)
+    register_resources(server, db)
+    register_prompts(server, db)
     server.finalize()
     return server
 
