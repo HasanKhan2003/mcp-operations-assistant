@@ -20,6 +20,7 @@ from hr_mcp import __version__
 from hr_mcp.db import Database
 from hr_mcp.tools.read import register_read_tools
 from hr_mcp.tools.reports import register_report_tools
+from hr_mcp.tools.write import TokenSigner, register_write_tools
 
 INSTRUCTIONS = """\
 HR records for a company of 300,024 employees in 9 departments, 1985 to 2002.
@@ -28,6 +29,8 @@ HR records for a company of 300,024 employees in 9 departments, 1985 to 2002.
 - Departments are identified by codes d001 to d009; list_departments gives the names.
 - Search results are paged: when next_cursor is not null, more results exist.
 - Salaries have no currency in the source data; report them as plain numbers.
+- transfer_employee is the only tool that changes data. It returns a preview first; apply it only
+  after the user has seen the preview and approved it.
 """
 
 
@@ -66,11 +69,12 @@ class HRServer(MCPServer):
         return await super().call_tool(name, arguments, context)
 
 
-def create_server(db_path: str | Path) -> HRServer:
+def create_server(db_path: str | Path, signer: TokenSigner | None = None) -> HRServer:
     db = Database(db_path)
     server = HRServer("hr-records", version=__version__, instructions=INSTRUCTIONS)
     register_read_tools(server, db)
     register_report_tools(server, db)
+    register_write_tools(server, db, signer)
     server.finalize()
     return server
 

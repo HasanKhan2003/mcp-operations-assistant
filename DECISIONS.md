@@ -20,6 +20,10 @@ What you built and how the pieces fit. Five lines, no more.
 | Unknown arguments are refused, not ignored | The SDK default (drops them silently) | A misspelt filter such as `department` instead of `dept_no` would otherwise return unfiltered results that look correct. |
 | Keyset pagination on `emp_no`, cursor tied to a fingerprint of the filters | OFFSET paging | Stays fast on deep pages of 240k rows; a cursor reused with other filters is refused instead of returning a wrong page. |
 | Summary tools (`salary_summary`, `hiring_summary`) compute figures in SQL | Letting the model page through rows and add them up | An average over 61,386 people would take over 1,200 pages and the model would do the arithmetic; one call returns exact figures. |
+| One write tool, `transfer_employee`, in two calls: preview + signed `confirm_token`, then apply | A single call with `confirm: true` | A flag can be set by the model in the same call; a token can only come from a preview the model has already shown. The host can also hold back the second call until a person approves. |
+| Token = HMAC over arguments + the assignment being closed + expiry, key held in server memory | Storing pending tokens in the database | No extra state to clean up. Reuse fails by itself, because applying changes the current assignment the token was signed over. |
+| Rules re-checked inside `BEGIN IMMEDIATE`; update, insert and audit row in one transaction | Checking once at preview time | Data can change between preview and confirm; a failure mid-way (tested by removing the audit table) leaves nothing half-written. |
+| Transferring a department's current manager is refused | Allowing it | It would leave the department with no manager, and choosing a new one is a separate decision this tool does not make. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me

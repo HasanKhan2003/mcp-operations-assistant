@@ -160,3 +160,21 @@ class HiringSummary(BaseModel):
     to_year: int
     total_hired: int
     years: list[HiringYear]
+
+
+class TransferResponse(BaseModel):
+    status: Literal["preview", "applied"] = Field(
+        description="preview: nothing has changed yet. applied: the transfer is saved."
+    )
+    emp_no: int
+    employee_name: str
+    from_dept_no: str
+    from_department: str
+    to_dept_no: str
+    to_department: str
+    effective_date: str
+    changes: list[str] = Field(description="The database changes, in plain words")
+    confirm_token: str | None = Field(None, description="Preview only: pass back unchanged to apply this transfer")
+    expires_at: str | None = Field(None, description="Preview only: the token stops working after this time (UTC)")
+    audit_id: int | None = Field(None, description="Applied only: id of the audit_log entry recording the change")
+    next_step: str

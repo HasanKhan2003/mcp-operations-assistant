@@ -49,13 +49,20 @@ class Database:
 
     @contextmanager
     def write(self) -> Iterator[sqlite3.Connection]:
-        """Read-write connection. Commits on success, rolls back on any error."""
+        """Read-write connection inside one transaction. Commits on success, rolls back on any error.
+
+        BEGIN IMMEDIATE takes the write lock before anything is read, so the checks a write tool
+        makes cannot be invalidated by another write before it commits.
+        """
         conn = self._connect("rw")
+        conn.isolation_level = None  # manage the transaction explicitly
         try:
+            conn.execute("BEGIN IMMEDIATE")
             yield conn
-            conn.commit()
+            conn.execute("COMMIT")
         except BaseException:
-            conn.rollback()
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
         finally:
             conn.close()

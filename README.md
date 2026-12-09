@@ -56,6 +56,20 @@ hand. It looks for the database at `data/hr.db` in the project folder; set
 | `get_employee_manager` | An employee's department and manager on a date (follows transfers and manager changes) |
 | `salary_summary` | Count, minimum, average and maximum salary by department or title on a date |
 | `hiring_summary` | Hires per year, and how many of each year's hires were still employed on 2002-08-01 |
+| `transfer_employee` | **Changes data.** Moves a current employee to another department, in two steps (below) |
+
+### How a change is made
+
+`transfer_employee` never changes anything on its first call. It checks the
+rules and returns a preview of the exact changes plus a `confirm_token`. Only a
+second call with the same arguments and that token saves the transfer, in one
+transaction that also writes an `audit_log` row.
+
+The token is signed by the server, tied to those exact arguments and to the
+employee's current assignment, expires after five minutes, and works once.
+Transfers are refused for former employees, for a move to the same department,
+for a date not after the current assignment began, and for a department's
+current manager.
 
 All dates default to 2002-08-01, the last date in the data.
 
