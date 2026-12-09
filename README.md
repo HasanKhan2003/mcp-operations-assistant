@@ -33,6 +33,28 @@ repository, checks each file's SHA-256, checks that the files contain only
 counts and foreign keys. It takes under a minute and produces a database of
 about 450 MB. Run it again with `--force` to rebuild.
 
+## Run the MCP server
+
+```bash
+uv run hr-mcp
+```
+
+The server speaks MCP over stdio: it reads JSON-RPC requests on stdin and writes
+responses on stdout, so it is normally started by an MCP client rather than by
+hand. It looks for the database at `data/hr.db` in the project folder; set
+`HR_DB_PATH` to use another file.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| `list_departments` | All 9 departments with headcount and manager on a date |
+| `search_employees` | Find employees by name, department, title, gender, hire dates or status; paged |
+| `get_employee` | One employee's department, title and salary history |
+| `list_department_employees` | Who was in a department on a date, with their title then; paged |
+
+All dates default to 2002-08-01, the last date in the data.
+
 ## Data source
 
 MySQL "employees" sample database. Original data by Fusheng Wang and Carlo Zaniolo; relational schema by Giuseppe Maxia; maintained at

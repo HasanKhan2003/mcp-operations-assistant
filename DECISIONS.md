@@ -15,6 +15,11 @@ What you built and how the pieces fit. Five lines, no more.
 | Build downloads dumps from a pinned commit and checks SHA-256 per file | Committing the database | The built file is about 450 MB, over GitHub's 100 MB limit. Pinning and checksums make every build start from the same bytes. |
 | Dump files are checked line by line (only `INSERT` rows for the expected table) before they run | Executing the downloaded SQL directly | The dumps are downloaded files; nothing in them runs until it passes the check. |
 | `dept_emp` key widened to (emp_no, dept_no, from_date) | The source key (emp_no, dept_no) | With the source key an employee could never be transferred back to a department they had left. |
+| MCP server built on the official Python SDK v2 (`MCPServer`), stdio transport | Writing the protocol by hand; Streamable HTTP | The brief says "any MCP client can start it", which is the stdio model. The SDK handles the handshake and schemas, so the server code is about the data. |
+| No free-form SQL tool; each tool has typed, bounded arguments | A `run_query` tool | The model cannot guess table or column names or write a query that changes data. |
+| Unknown arguments are refused, not ignored | The SDK default (drops them silently) | A misspelt filter such as `department` instead of `dept_no` would otherwise return unfiltered results that look correct. |
+| Keyset pagination on `emp_no`, cursor tied to a fingerprint of the filters | OFFSET paging | Stays fast on deep pages of 240k rows; a cursor reused with other filters is refused instead of returning a wrong page. |
+| Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me
 
@@ -23,10 +28,11 @@ What you built and how the pieces fit. Five lines, no more.
 - Only 240,124 of the 300,024 employees are current. Leaving is not recorded directly; it can only be read from the last record's end date.
 - Salaries have no currency.
 - The source dumps use two layouts (first row on the `INSERT` line, or on the next line).
+- 29 department assignments start and end on the same day (for example 21076 in d005 on 1993-07-25). Picking an employee's latest department by `from_date` returns two rows for them and inflated the "former" count (59,929 instead of 59,900). The tools pick by `to_date`, which is unique per employee, and the counts now reconcile: 240,124 current + 59,900 former = 300,024.
 
 ## 4. What I tried that did not work
 
-At least one item. What it was, how you noticed, what you changed.
+- Finding each employee's latest department with a correlated `ORDER BY ... LIMIT 1` subquery: an unfiltered search took 4.4 s on the full data. Using `to_date = '9999-01-01'` for current staff and `MAX(to_date)` only where needed brought it to about 1 s.
 
 ## 5. Results
 
