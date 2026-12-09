@@ -1,0 +1,34 @@
+HR MCP host on http://127.0.0.1:56563  (model: openai/gpt-oss-120b)
+INFO:     Started server process [8632]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:56563 (Press CTRL+C to quit)
+INFO:     127.0.0.1:55827 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55830 - "GET /api/server HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55830 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55830 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52240 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57785 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54265 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53258 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59889 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56767 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64459 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62208 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65258 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54971 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49755 - "GET /api/log HTTP/1.1" 200 OK
+HR MCP host on http://127.0.0.1:49756  (model: openai/gpt-oss-120b)
+INFO:     Started server process [17468]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:49756 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57426 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62743 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62743 - "POST /api/approve HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57482 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57482 - "POST /api/approve HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58711 - "POST /api/ask HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58711 - "GET /api/log HTTP/1.1" 200 OK
+
+----- host restarted after q12 -----

@@ -10,7 +10,7 @@ dist/
 # Secrets
 .env
 
-# Data: raw dumps and the built database are recreated by scripts/build_db.py
+# Data: raw dumps and the built databases are recreated by `uv run hr-build-db`
 data/
 dataset/
 *.db
@@ -18,9 +18,17 @@ dataset/
 *.db-wal
 *.db-shm
 
-# Evaluation runs (the latest report is copied into DECISIONS.md)
+# Evaluation reports are kept as evidence; other files in eval/results are not
 eval/results/*
 !eval/results/.gitkeep
+!eval/results/run-*.md
+!eval/results/run-*.json
+!eval/results/host-*.log
+
+# Personal working notes, not part of the project
+Claude outputs/
+docs/REQUIREMENTS.md
+docs/CODEBASE.md
 
 # Editors and OS
 .vscode/*

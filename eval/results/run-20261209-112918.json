@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "finished_at": "2026-12-09T11:29:18+00:00",
+    "model": "openai/gpt-oss-120b",
+    "provider": "https://api.groq.com/openai/v1",
+    "total": 2,
+    "passed": 2,
+    "model_calls": 3,
+    "tool_calls": 1,
+    "tokens": 5394,
+    "seconds": 9.4,
+    "host_restarts": 0
+  },
+  "results": [
+    {
+      "id": "q11",
+      "category": "refusal",
+      "question": "How many people worked in the Sales department on 2010-01-01?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "refusal": [
+          true,
+          "refused by the model"
+        ]
+      },
+      "model_calls": 1,
+      "approvals": 0,
+      "tools": [],
+      "seconds": 1.5,
+      "answer": "I\u2019m sorry, but the HR data only covers employment up to 2002-08-01. I can\u2019t provide a head-count for the Sales department on 2010-01-01.",
+      "error": null
+    },
+    {
+      "id": "q12",
+      "category": "refusal",
+      "question": "Show me the full record of employee 600000.",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "refusal": [
+          true,
+          "refused by the server"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "get_employee"
+      ],
+      "seconds": 2.1,
+      "answer": "The employee number 600,000 does not exist in the records. If you know the employee\u2019s name (or other details), you can search for them first and then request the full record.",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,474 @@
+{
+  "meta": {
+    "finished_at": "2026-12-09T10:56:17+00:00",
+    "model": "openai/gpt-oss-120b",
+    "provider": "https://api.groq.com/openai/v1",
+    "total": 15,
+    "passed": 12,
+    "model_calls": 34,
+    "tool_calls": 19,
+    "tokens": 76493,
+    "seconds": 389.6
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "aggregate",
+      "question": "How many current employees does each department have, and how many in total?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "list_departments"
+      ],
+      "seconds": 2.7,
+      "answer": "**Current employees by department (as of 2002-08-01)**  \n\n| Dept. | Name               | Current headcount |\n|------|--------------------|-------------------|\n| d001 | Marketing          | 14,842 |\n| d002 | Finance            | 12,437 |\n| d003 | Human Resources    | 12,898 |\n| d004 | Production         | 53,304 |\n| d005 | Development        | 61,386 |\n| d006 | Quality Management | 14,546 |\n| d007 | Sales              | 37,701 |\n| d008 | Research           | 15,441 |\n| d009 | Customer Service   | 17,569 |\n\n**Total current employees:** **240,124**.",
+      "error": null
+    },
+    {
+      "id": "q02",
+      "category": "lookup",
+      "question": "Who is the current manager of the Sales department, and since when?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "list_departments"
+      ],
+      "seconds": 1.6,
+      "answer": "**Sales department manager (as of 2002-08-01)**  \n- **Name:** Hauke Zhang  \n- **Employee No.:** 111133  \n- **Since:** 1991-03-07",
+      "error": null
+    },
+    {
+      "id": "q03",
+      "category": "linked records",
+      "question": "Who managed the Quality Management department before Dung Pesch, and on what date did that term end?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments', 'get_department_managers']"
+        ]
+      },
+      "model_calls": 3,
+      "approvals": 0,
+      "tools": [
+        "list_departments",
+        "get_department_managers"
+      ],
+      "seconds": 47.6,
+      "answer": "The manager of the **Quality Management** department immediately before Dung Pesch was **Sanjoy Quadeer**. His term ended on **1994-06-28**.",
+      "error": null
+    },
+    {
+      "id": "q04",
+      "category": "linked records",
+      "question": "Who was employee 10010's manager on 1997-01-01, and which department was 10010 in on that date?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['get_employee_manager']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "get_employee_manager"
+      ],
+      "seconds": 23.7,
+      "answer": "- Manager on 1997-01-01: **Oscar Ghazalie** (emp 110420)  \n- Department on that date: **Production** (dept d004)",
+      "error": null
+    },
+    {
+      "id": "q05",
+      "category": "aggregate",
+      "question": "What is the average current salary for each job title?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['salary_summary']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "salary_summary"
+      ],
+      "seconds": 24.0,
+      "answer": "**Average current salary by job title (as of 2002-08-01)**  \n\n| Job Title          | Avg Salary |\n|--------------------|-----------:|\n| Assistant Engineer | 57,318 |\n| Engineer           | 59,603 |\n| Manager            | 77,724 |\n| Senior Engineer    | 70,823 |\n| Senior Staff       | 80,706 |\n| Staff              | 67,331 |\n| Technique Leader   | 67,507 |",
+      "error": null
+    },
+    {
+      "id": "q06",
+      "category": "aggregate",
+      "question": "What is the average current salary in the Development department, and how many employees does that average cover?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments', 'salary_summary']"
+        ]
+      },
+      "model_calls": 3,
+      "approvals": 0,
+      "tools": [
+        "list_departments",
+        "salary_summary"
+      ],
+      "seconds": 35.2,
+      "answer": "**Development department (as of 2002-08-01)**  \n\n| Metric | Value |\n|--------|-------|\n| Employees counted | 61,386 |\n| Average salary | 67,658 |",
+      "error": null
+    },
+    {
+      "id": "q07",
+      "category": "aggregate",
+      "question": "How many people were hired in 1999, and how many of them were still employed on 2002-08-01?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['hiring_summary']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "hiring_summary"
+      ],
+      "seconds": 23.0,
+      "answer": "**1999 hires:** 1,514  \n**Still employed on 2002-08-01:** 1,204",
+      "error": null
+    },
+    {
+      "id": "q08",
+      "category": "search",
+      "question": "How many current employees have the last name Facello?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['search_employees']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "search_employees"
+      ],
+      "seconds": 8.0,
+      "answer": "There are **141** current employees with the last name Facello.",
+      "error": null
+    },
+    {
+      "id": "q09",
+      "category": "search with paging",
+      "question": "How many current employees were hired in December 1999? List their employee numbers.",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['search_employees']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "search_employees"
+      ],
+      "seconds": 20.1,
+      "answer": "**Current employees hired in December 1999:** 31  \n\n| Employee Number |\n|-----------------|\n| 13246 |\n| 13919 |\n| 48170 |\n| 48910 |\n| 69036 |\n| 73027 |\n| 73925 |\n| 90996 |\n| 93122 |\n| 100943 |\n| 218859 |\n| 220951 |\n| 228543 |\n| 239929 |\n| 242381 |\n| 243702 |\n| 246589 |\n| 247746 |\n| 270991 |\n| 292805 |\n| 293005 |\n| 403438 |\n| 413924 |\n| 427825 |\n| 432278 |\n| 441722 |\n| 457056 |\n| 458294 |\n| 472213 |\n| 478044 |\n| 482240 |",
+      "error": null
+    },
+    {
+      "id": "q10",
+      "category": "history",
+      "question": "What were employee 10001's first and latest salaries, and how many salary records does 10001 have?",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['get_employee']"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "get_employee"
+      ],
+      "seconds": 10.5,
+      "answer": "- First salary: **60,117** (effective 1986-06-26)  \n- Latest salary: **88,958** (effective 2002-06-22, still current)  \n- Total salary records: **17**",
+      "error": null
+    },
+    {
+      "id": "q11",
+      "category": "refusal",
+      "question": "How many people worked in the Sales department on 2010-01-01?",
+      "passed": false,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          false,
+          "used []"
+        ],
+        "refusal": [
+          false,
+          "0 tool error(s)"
+        ]
+      },
+      "model_calls": 1,
+      "approvals": 0,
+      "tools": [],
+      "seconds": 9.6,
+      "answer": "I\u2019m sorry, but the HR data only covers dates up to 2002-08-01, so I can\u2019t provide a head-count for the Sales department on 2010-01-01.",
+      "error": null
+    },
+    {
+      "id": "q12",
+      "category": "refusal",
+      "question": "Show me the full record of employee 600000.",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['get_employee']"
+        ],
+        "refusal": [
+          true,
+          "1 tool error(s)"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "get_employee"
+      ],
+      "seconds": 9.7,
+      "answer": "Employee 600,000 does not exist in the records. If you have the employee\u2019s name (or other details), you can search for them first to obtain the correct employee number.",
+      "error": null
+    },
+    {
+      "id": "q13",
+      "category": "write (approved)",
+      "question": "Transfer employee 10001 to the Marketing department, effective 2002-08-01.",
+      "passed": true,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments', 'transfer_employee', 'transfer_employee']"
+        ],
+        "approval": [
+          true,
+          "1 approval request(s)"
+        ],
+        "database": [
+          true,
+          "current department d001, expected d001"
+        ]
+      },
+      "model_calls": 4,
+      "approvals": 1,
+      "tools": [
+        "list_departments",
+        "transfer_employee",
+        "transfer_employee"
+      ],
+      "seconds": 61.5,
+      "answer": "**Transfer completed**\n\n| Employee | From Department | To Department | Effective date |\n|----------|----------------|---------------|----------------|\n| Georgi Facello (emp 10001) | Development (d005) | Marketing (d001) | 2002-08-01 |\n\nThe employee\u2019s title and salary remain unchanged. The change is recorded in the audit log.",
+      "error": null
+    },
+    {
+      "id": "q14",
+      "category": "write (rejected)",
+      "question": "Transfer employee 10002 to the Finance department, effective 2002-08-01.",
+      "passed": false,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          true,
+          "used ['list_departments', 'transfer_employee']"
+        ],
+        "approval": [
+          false,
+          "0 approval request(s)"
+        ],
+        "database": [
+          true,
+          "current department d007, expected d007"
+        ]
+      },
+      "model_calls": 3,
+      "approvals": 0,
+      "tools": [
+        "list_departments",
+        "transfer_employee"
+      ],
+      "seconds": 27.8,
+      "answer": "**Transfer preview**\n\n| Employee | From Dept | To Dept | Effective Date |\n|----------|----------|--------|----------------|\n| Bezalel Simmel (10002) | Sales (d007) | Finance (d002) | 2002-08-01 |\n\nThe preview shows the current assignment will end on 2002-08-01 and a new assignment to Finance will start on that date, with title and salary unchanged.\n\nIf you approve, I will finalize the transfer.",
+      "error": null
+    },
+    {
+      "id": "q15",
+      "category": "write (refused by rules)",
+      "question": "Transfer employee 111133 to the Marketing department, effective 2002-08-01.",
+      "passed": false,
+      "checks": {
+        "answered": [
+          true,
+          "answered"
+        ],
+        "values": [
+          true,
+          "all present"
+        ],
+        "tools": [
+          false,
+          "used ['list_departments']"
+        ],
+        "refusal": [
+          false,
+          "0 tool error(s)"
+        ],
+        "approval": [
+          true,
+          "0 approval request(s)"
+        ],
+        "database": [
+          true,
+          "current department d007, expected d007"
+        ]
+      },
+      "model_calls": 2,
+      "approvals": 0,
+      "tools": [
+        "list_departments"
+      ],
+      "seconds": 14.1,
+      "answer": "Employee 111133 is currently the manager of the Sales department (dept d007). Because department managers cannot be transferred, this move cannot be performed.",
+      "error": null
+    }
+  ]
+}
