@@ -238,3 +238,44 @@ def test_tool_definitions_for_the_model():
     [fn] = mcp_tools_to_functions(tools)
     assert fn == {"type": "function", "function": {"name": "t", "description": "d", "parameters": {
         "type": "object", "properties": {"a": {"type": "integer"}}, "additionalProperties": False}}}
+
+
+def test_approved_step_replaces_the_waiting_placeholder(writable_db):
+    client, _ = make_client(writable_db, [tool("transfer_employee", MOVE), confirm_from_preview, text("Done.")])
+    with client:
+        paused = client.post("/api/ask", json={"question": "Move"}).json()
+        assert paused["steps"][-1]["result"] == "Waiting for approval"
+        done = client.post("/api/approve", json={"approval_id": paused["approval"]["id"], "approve": True}).json()
+    assert [s["result"] == "Waiting for approval" for s in done["steps"]] == [False, False]
+    assert json.loads(done["steps"][-1]["result"])["status"] == "applied"
+
+
+def test_page_resource_and_prompt_routes(writable_db):
+    client, _ = make_client(writable_db, [])
+    with client:
+        page = client.get("/")
+        assert page.status_code == 200 and "HR Records Assistant" in page.text
+        assert client.get("/static/app.js").status_code == 200
+        codebook = client.get("/api/resource", params={"uri": "hr://codebook"})
+        assert "charset=utf-8" in codebook.headers["content-type"]
+        assert "2002-08-01" in codebook.json()["contents"][0]["text"]
+        assert client.get("/api/resource", params={"uri": "hr://departments/d099"}).status_code == 400
+        prompt = client.post("/api/prompt", json={"name": "employee_profile_review", "arguments": {"emp_no": "10001"}})
+        assert "get_employee" in prompt.json()["messages"][0]["content"]["text"]
+        assert client.post("/api/prompt", json={"name": "employee_profile_review", "arguments": {}}).status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("61 386", "61,386"),
+        ("1 234 567 people", "1,234,567 people"),
+        ("2002‑08‑01", "2002-08-01"),
+        ("as of 2002", "as of 2002"),
+        ("12 345", "12 345"),  # an ordinary space is left alone
+    ],
+)
+def test_answer_text_normalisation(raw, clean):
+    from host.agent import normalise_text
+
+    assert normalise_text(raw) == clean

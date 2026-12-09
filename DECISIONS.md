@@ -32,6 +32,8 @@ What you built and how the pieces fit. Five lines, no more.
 | The host holds back any `transfer_employee` call that carries a `confirm_token` until a person clicks Approve | Trusting the model to ask first | The model can be wrong or be talked into it; the person's click is the one step it cannot skip. The preview call changes nothing, so it runs without asking. |
 | Model reached through the `openai` package with a configurable base URL; Groq `openai/gpt-oss-120b` by default | Groq's own SDK | Swapping to another free provider (Gemini, OpenRouter) is a `.env` change. |
 | One question at a time; 429 replies retried after the wait the provider names | Parallel questions | Keeps the live log readable and the free tier's tokens-per-minute limit from failing whole questions. |
+| Page is one HTML file, one CSS file and plain JavaScript, served by FastAPI | React or another framework | No build step or Node install for whoever runs it; the page only renders three lists, an answer and a log. |
+| Host replaces narrow no-break spaces and non-breaking hyphens in answers with `,` and `-` | Leaving the model's text as is | gpt-oss wrote "61 386" with U+202F and dates with U+2011; they display oddly in Windows PowerShell and break copying and the evaluation's matching. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me
@@ -42,6 +44,7 @@ What you built and how the pieces fit. Five lines, no more.
 - Salaries have no currency.
 - The source dumps use two layouts (first row on the `INSERT` line, or on the next line).
 - 149,733 employees (about half) have a hire date earlier than their first department assignment; for example 10010 was hired in 1989 and first assigned in 1996. Department-based tools treat them as having no department in that gap and say so, rather than guessing one.
+- The model (gpt-oss-120b on Groq) formats numbers with U+202F narrow no-break spaces and dates with U+2011 hyphens; the first live answer looked garbled in Windows PowerShell. Responses now declare `charset=utf-8` and the host converts those characters.
 - 29 department assignments start and end on the same day (for example 21076 in d005 on 1993-07-25). Picking an employee's latest department by `from_date` returns two rows for them and inflated the "former" count (59,929 instead of 59,900). The tools pick by `to_date`, which is unique per employee, and the counts now reconcile: 240,124 current + 59,900 former = 300,024.
 
 ## 4. What I tried that did not work

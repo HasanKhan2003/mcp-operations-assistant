@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ from host.llm import Llm, LlmUnavailable
 from host.mcp_client import McpError, McpStdioClient, ServerClosed
 
 APPROVAL_TTL_SECONDS = 600
+WAITING = "Waiting for approval"
 WRITE_TOOLS = {"transfer_employee"}
 
 SYSTEM_PROMPT = """\
@@ -35,6 +37,8 @@ You answer questions about a company's HR records using the tools provided. Rule
   again WITH the preview's confirm_token and the same arguments. The host will show that second call
   to a person for approval before it runs; do not ask the user in text first.
 - Keep answers short. Use a small table when listing several rows.
+- Write numbers as plain digits with comma thousands separators (61,386) and dates as YYYY-MM-DD with
+  ordinary hyphens.
 
 About the data, from the server:
 {instructions}"""
@@ -144,6 +148,8 @@ class Agent:
         if paused is None:
             return AskResult(status="failed", error="This approval has expired or was already decided. Ask again.")
         call = paused.pending_call
+        if paused.steps and paused.steps[-1].result == WAITING:
+            paused.steps.pop()  # replaced below by what actually happened
         if approve:
             await self._run_call(call, paused.messages, paused.steps)
         else:
@@ -173,7 +179,8 @@ class Agent:
                 ]
             messages.append(assistant)
             if not reply.tool_calls:
-                return AskResult(status="answered", answer=reply.content or "", steps=steps, model_calls=model_calls)
+                answer = normalise_text(reply.content or "")
+                return AskResult(status="answered", answer=answer, steps=steps, model_calls=model_calls)
             paused = await self._run_calls(reply.tool_calls, messages, steps, model_calls)
             if paused is not None:
                 return paused
@@ -222,7 +229,7 @@ class Agent:
             None,
         )
         shown_args = {k: v for k, v in args.items() if k != "confirm_token"}
-        steps.append(Step(call.name, shown_args, False, "Waiting for approval", blocked=True))
+        steps.append(Step(call.name, shown_args, False, WAITING, blocked=True))
         return AskResult(
             status="needs_approval",
             steps=steps,
@@ -234,6 +241,23 @@ class Agent:
         now = self._clock()
         for key in [k for k, p in self._paused.items() if now - p.created > APPROVAL_TTL_SECONDS]:
             del self._paused[key]
+
+
+_GROUPING_SPACE = re.compile(r"(?<=\d)[\u00a0\u202f\u2009](?=\d{3}(?!\d))")
+_ODD_SPACE = re.compile(r"[\u00a0\u202f\u2009\u2007]")
+_ODD_HYPHEN = re.compile(r"[\u2010\u2011\u2012\u2013\u2212]")
+
+
+def normalise_text(text: str) -> str:
+    """Replace the typographic characters some models emit with plain ones.
+
+    gpt-oss writes "61\u202f386" and "2002\u201108\u201101" (narrow no-break space as a thousands
+    separator, non-breaking hyphen in dates). They look right but break copying, searching and the
+    evaluation's matching, so they become "61,386" and "2002-08-01". Other text is left alone.
+    """
+    text = _GROUPING_SPACE.sub(",", text)
+    text = _ODD_SPACE.sub(" ", text)
+    return _ODD_HYPHEN.sub("-", text)
 
 
 def _parse(arguments: str) -> Any:

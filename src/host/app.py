@@ -5,6 +5,8 @@ Routes:
   GET  /api/server      server details, tools, resources, resource templates, prompts, model name
   POST /api/ask         {"question": "..."} -> answer, steps, model calls, or a pending approval
   POST /api/approve     {"approval_id": "...", "approve": true|false} -> continues the paused question
+  GET  /api/resource    ?uri=... reads a resource through the MCP server
+  POST /api/prompt      {"name": "...", "arguments": {...}} gets a prompt from the MCP server
   GET  /api/log         protocol log entries (optionally ?after=<seq>)
   WS   /ws/log          the log: everything so far, then each new entry as it happens
   GET  /api/health      whether the MCP server is running and an LLM key is set
@@ -29,14 +31,25 @@ from pydantic import BaseModel, Field
 from host.agent import Agent
 from host.config import Settings
 from host.llm import Llm, OpenAICompatibleLlm
-from host.mcp_client import McpStdioClient
+from host.mcp_client import McpError, McpStdioClient
 from host.protocol_log import ProtocolLog
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 
+class Utf8JSONResponse(JSONResponse):
+    """JSON with the charset stated, so clients such as Windows PowerShell 5 decode it as UTF-8."""
+
+    media_type = "application/json; charset=utf-8"
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+
+class PromptRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    arguments: dict[str, str] = Field(default_factory=dict)
 
 
 class ApproveRequest(BaseModel):
@@ -89,7 +102,7 @@ def create_app(
         yield
         await state.mcp.close()
 
-    app = FastAPI(title="HR MCP host", lifespan=lifespan)
+    app = FastAPI(title="HR MCP host", lifespan=lifespan, default_response_class=Utf8JSONResponse)
     app.state.host = state
 
     @app.get("/api/health")
@@ -120,6 +133,23 @@ def create_app(
             state.log.add("host", "info", {"event": "approved" if body.approve else "rejected", "id": body.approval_id})
             result = await state.agent.decide(body.approval_id, body.approve)
             return result.to_dict()
+
+    @app.get("/api/resource")
+    async def resource(uri: str) -> dict[str, Any]:
+        """Read a resource through the MCP server (the request appears in the protocol log)."""
+        try:
+            result = await state.mcp.read_resource(uri)
+        except McpError as exc:
+            raise HTTPException(400, exc.message) from None
+        return result
+
+    @app.post("/api/prompt")
+    async def prompt(body: PromptRequest) -> dict[str, Any]:
+        """Get a prompt from the MCP server with the given arguments."""
+        try:
+            return await state.mcp.get_prompt(body.name, body.arguments)
+        except McpError as exc:
+            raise HTTPException(400, exc.message) from None
 
     @app.get("/api/log")
     async def get_log(after: int = 0) -> list[dict[str, Any]]:

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HR Records Assistant · MCP host</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f5fd0'/%3E%3Cpath d='M16 7l9 9-9 9-9-9z' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◇</span>
+      <div>
+        <h1>HR Records Assistant</h1>
+        <p class="subtitle">Web host for an MCP server over stdio</p>
+      </div>
+    </div>
+    <div class="chips" id="server-chips">
+      <span class="chip"><span class="dot" id="status-dot"></span><span id="status-text">Connecting…</span></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: what the server offers -->
+    <aside class="panel catalogue" aria-label="Server catalogue">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tools" role="tab">Tools <span class="count" id="count-tools">0</span></button>
+        <button class="tab" data-tab="resources" role="tab">Resources <span class="count" id="count-resources">0</span></button>
+        <button class="tab" data-tab="prompts" role="tab">Prompts <span class="count" id="count-prompts">0</span></button>
+      </div>
+      <div class="tab-body" id="tab-tools"></div>
+      <div class="tab-body hidden" id="tab-resources"></div>
+      <div class="tab-body hidden" id="tab-prompts"></div>
+    </aside>
+
+    <!-- Centre: question and answer -->
+    <section class="panel conversation" aria-label="Ask">
+      <form id="ask-form" class="ask">
+        <label for="question" class="label">Question</label>
+        <textarea id="question" rows="3" maxlength="2000"
+          placeholder="e.g. Who was employee 10010's manager on 1997-01-01?"></textarea>
+        <div class="ask-row">
+          <div class="examples" id="examples"></div>
+          <button type="submit" class="btn primary" id="ask-button">Ask</button>
+        </div>
+      </form>
+
+      <div id="viewer" class="viewer hidden">
+        <div class="viewer-head">
+          <span class="label" id="viewer-title"></span>
+          <button class="btn ghost small" id="viewer-close" type="button">Close</button>
+        </div>
+        <pre id="viewer-body"></pre>
+      </div>
+
+      <div id="result" class="result empty">
+        <p class="placeholder">Answers appear here, with each tool the model called.</p>
+      </div>
+    </section>
+
+    <!-- Right: live protocol log -->
+    <section class="panel log" aria-label="Protocol log">
+      <div class="log-head">
+        <h2>Protocol log <span class="live" id="live-dot" title="Live connection"></span></h2>
+        <div class="log-controls">
+          <label><input type="checkbox" data-filter="mcp" checked> MCP</label>
+          <label><input type="checkbox" data-filter="llm" checked> LLM</label>
+          <label><input type="checkbox" data-filter="host" checked> Host</label>
+          <label><input type="checkbox" id="autoscroll" checked> Follow</label>
+          <button class="btn ghost small" id="clear-log" type="button">Clear view</button>
+        </div>
+      </div>
+      <p class="legend"><span class="dir out">→</span> host to server/model · <span class="dir in">←</span> server/model to host · click a row for the full message</p>
+      <ol class="entries" id="entries"></ol>
+    </section>
+  </main>
+
+  <template id="approval-template">
+    <div class="approval">
+      <div class="approval-head">
+        <span class="badge write">Needs approval</span>
+        <h3>Apply this change?</h3>
+      </div>
+      <dl class="approval-facts"></dl>
+      <ul class="approval-changes"></ul>
+      <p class="approval-note">Nothing has been saved yet. The change is applied only if you approve it.</p>
+      <div class="approval-actions">
+        <button class="btn danger-outline" data-decision="reject" type="button">Reject</button>
+        <button class="btn primary" data-decision="approve" type="button">Approve and apply</button>
+      </div>
+    </div>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

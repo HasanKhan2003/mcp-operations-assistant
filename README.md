@@ -123,11 +123,22 @@ resources and prompts. For each question it sends the tools to the model, runs t
 model asks for, and returns the answer. A `transfer_employee` call that would save a change is held
 until a person approves it.
 
+Open http://127.0.0.1:8000 for the page:
+
+- **Left:** the server's tools (read-only or changes data, arguments, descriptions), resources (read
+  them) and prompts (fill in the arguments and load the prompt into the question box).
+- **Centre:** the question box, the answer, each tool call the model made with its result, and an
+  Approve / Reject card when a change is waiting.
+- **Right:** the live protocol log. Every JSON-RPC message between host and server, every request to
+  and reply from the model, and the server's stderr. Click a row for the full message.
+
 | Route | Purpose |
 |---|---|
 | `GET /api/server` | Server details, tools, resources, templates, prompts, model |
 | `POST /api/ask` | `{"question": "..."}` → answer, tool steps, model calls, or a pending approval |
 | `POST /api/approve` | `{"approval_id": "...", "approve": true}` → continues the question |
+| `GET /api/resource?uri=` | Read a resource through the MCP server |
+| `POST /api/prompt` | `{"name": "...", "arguments": {...}}` → the prompt's messages |
 | `GET /api/log` | Every protocol message so far (`?after=<seq>` for newer ones) |
 | `WS /ws/log` | The same log, live |
 | `GET /api/health` | Whether the MCP server is running and a key is set |
