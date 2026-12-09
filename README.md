@@ -143,6 +143,31 @@ Open http://127.0.0.1:8000 for the page:
 | `WS /ws/log` | The same log, live |
 | `GET /api/health` | Whether the MCP server is running and a key is set |
 
+## Evaluation
+
+`eval/questions.yaml` holds 15 questions with the answers they should get: lookups, linked records,
+aggregates, a search that needs more than one page, refusals, and three writes (approved, rejected,
+and refused by the rules). Every expected value is computed with SQL in `eval/ground_truth.py`:
+
+```bash
+uv run python eval/ground_truth.py   # checks questions.yaml against data/hr.db
+uv run python eval/run_eval.py       # runs every question through the host with the model in .env
+```
+
+`run_eval.py` copies the database to a temporary file (so the write questions never change
+`data/hr.db`), starts the host on a free port, asks each question, approves or rejects the change
+when the question says so, and checks:
+
+- the expected values appear in the answer (`61,386` also matches `61386`),
+- at least one of the expected tools was used,
+- refusals: a tool returned an error and the answer reports it,
+- writes: one approval request (none where the rules should refuse), and the department in the
+  database afterwards.
+
+It prints a table and writes Markdown and JSON reports to `eval/results/`, including the number of
+model calls and tokens. It pauses 5 s between questions for the free tier's rate limits
+(`--pause` to change; `--only q01 q13` to run some questions).
+
 ## Data source
 
 MySQL "employees" sample database. Original data by Fusheng Wang and Carlo Zaniolo; relational schema by Giuseppe Maxia; maintained at

@@ -8,6 +8,10 @@
    that would save the change) is not sent to the server. The host stops, returns the pending
    call for the page to show with Approve and Reject buttons, and continues only once a person
    has decided. The first, preview-only call needs no approval because it changes nothing.
+4. If the model gets a preview and then ends its turn without the confirming call (it sometimes
+   asks "shall I go ahead?" in text instead), the host offers the approval itself, using the
+   token from the server's preview. So completing a write never depends on the model making the
+   second call: it depends on the person.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from host.llm import Llm, LlmUnavailable
+from host.llm import Llm, LlmUnavailable, ToolCall
 from host.mcp_client import McpError, McpStdioClient, ServerClosed
 
 APPROVAL_TTL_SECONDS = 600
@@ -180,6 +184,11 @@ class Agent:
             messages.append(assistant)
             if not reply.tool_calls:
                 answer = normalise_text(reply.content or "")
+                offer = self._unapplied_preview(steps)
+                if offer is not None:
+                    paused = self._offer_preview(offer, messages, steps, model_calls)
+                    paused.answer = answer
+                    return paused
                 return AskResult(status="answered", answer=answer, steps=steps, model_calls=model_calls)
             paused = await self._run_calls(reply.tool_calls, messages, steps, model_calls)
             if paused is not None:
@@ -236,6 +245,43 @@ class Agent:
             model_calls=model_calls,
             approval={"id": approval_id, "tool": call.name, "arguments": shown_args, "preview": preview},
         )
+
+    @staticmethod
+    def _unapplied_preview(steps: list[Step]) -> dict[str, Any] | None:
+        """The latest successful transfer preview in this question, if no transfer was applied after it."""
+        for step in reversed(steps):
+            if step.tool not in WRITE_TOOLS:
+                continue
+            if step.blocked:  # the person already rejected a transfer in this question
+                return None
+            if step.is_error:
+                continue
+            try:
+                result = json.loads(step.result)
+            except ValueError:
+                continue
+            if result.get("status") == "applied":
+                return None
+            if result.get("status") == "preview" and result.get("confirm_token"):
+                return result
+        return None
+
+    def _offer_preview(self, preview: dict[str, Any], messages, steps, model_calls) -> AskResult:
+        """Ask the person about a preview the model left unapplied, as if the model had made the confirming call."""
+        arguments = {
+            "emp_no": preview["emp_no"],
+            "to_dept_no": preview["to_dept_no"],
+            "effective_date": preview["effective_date"],
+            "confirm_token": preview["confirm_token"],
+        }
+        call = ToolCall(id=f"host-confirm-{uuid.uuid4().hex[:8]}", name="transfer_employee", arguments=json.dumps(arguments))
+        # Recorded as an assistant tool call so the conversation stays valid when the result is added.
+        messages.append({
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": call.id, "type": "function", "function": {"name": call.name, "arguments": call.arguments}}],
+        })
+        return self._pause(call, [], messages, steps, model_calls)
 
     def _drop_expired(self) -> None:
         now = self._clock()

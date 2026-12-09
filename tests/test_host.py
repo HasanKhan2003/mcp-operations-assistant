@@ -179,12 +179,37 @@ def test_approval_can_be_used_once(writable_db):
     assert again["status"] == "failed" and "expired or was already decided" in again["error"]
 
 
-def test_preview_call_needs_no_approval(writable_db):
-    client, _ = make_client(writable_db, [tool("transfer_employee", MOVE), text("Here is the preview.")])
+def test_preview_left_unapplied_is_offered_for_approval(writable_db):
+    """The model stops after the preview and asks in text; the host offers the approval itself."""
+    client, llm = make_client(
+        writable_db,
+        [tool("transfer_employee", MOVE), text("If you approve, I will finalise the transfer."), text("Transferred.")],
+    )
     with client:
-        result = client.post("/api/ask", json={"question": "What would moving 10001 do?"}).json()
-    assert result["status"] == "answered"
-    assert department_of(writable_db, 10001) == "d004"
+        paused = client.post("/api/ask", json={"question": "Move 10001 to Marketing"}).json()
+        assert paused["status"] == "needs_approval"
+        assert paused["answer"].startswith("If you approve")
+        assert paused["approval"]["arguments"] == MOVE
+        assert department_of(writable_db, 10001) == "d004"
+        done = client.post("/api/approve", json={"approval_id": paused["approval"]["id"], "approve": True}).json()
+    assert done["status"] == "answered" and department_of(writable_db, 10001) == "d001"
+    assert json.loads(last_tool_result(llm.seen[2]))["status"] == "applied"
+
+
+def test_failed_preview_is_not_offered(writable_db):
+    refused = {**MOVE, "to_dept_no": "d004"}  # already in d004: the server refuses the preview
+    client, _ = make_client(writable_db, [tool("transfer_employee", refused), text("10001 is already there.")])
+    with client:
+        result = client.post("/api/ask", json={"question": "Move 10001 to Production"}).json()
+    assert result["status"] == "answered" and result["approval"] is None
+
+
+def test_applied_transfer_is_not_offered_again(writable_db):
+    client, _ = make_client(writable_db, [tool("transfer_employee", MOVE), confirm_from_preview, text("Done.")])
+    with client:
+        paused = client.post("/api/ask", json={"question": "Move"}).json()
+        done = client.post("/api/approve", json={"approval_id": paused["approval"]["id"], "approve": True}).json()
+    assert done["status"] == "answered" and done["approval"] is None
 
 
 # --- protocol log -------------------------------------------------------------------------------

@@ -361,22 +361,44 @@ function addEntry(entry) {
   if ($("#autoscroll").checked) list.scrollTop = list.scrollHeight;
 }
 
+// The log arrives over a WebSocket. If that cannot stay open (a proxy, an extension, a network
+// that blocks WebSockets), the page falls back to asking /api/log every two seconds.
+let lastSeq = 0;
+let socketFailures = 0;
+
+function receive(entry) {
+  if (entry.seq <= lastSeq) return; // already shown (after a reconnect or a poll)
+  lastSeq = entry.seq;
+  addEntry(entry);
+}
+
+function setLive(mode) {
+  const dot = $("#live-dot");
+  dot.classList.toggle("on", mode !== "off");
+  dot.classList.toggle("poll", mode === "poll");
+  dot.title = { live: "Live connection", poll: "Live connection unavailable: refreshing every 2 s", off: "Reconnecting…" }[mode];
+}
+
 function connectLog() {
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   const socket = new WebSocket(`${protocol}://${location.host}/ws/log`);
-  let lastSeq = Number($("#entries").dataset.lastSeq || 0);
-  socket.onopen = () => $("#live-dot").classList.add("on");
-  socket.onmessage = (event) => {
-    const entry = JSON.parse(event.data);
-    if (entry.seq <= lastSeq) return; // already shown before a reconnect
-    lastSeq = entry.seq;
-    $("#entries").dataset.lastSeq = lastSeq;
-    addEntry(entry);
-  };
+  let opened = false;
+  socket.onopen = () => { opened = true; socketFailures = 0; setLive("live"); };
+  socket.onmessage = (event) => receive(JSON.parse(event.data));
   socket.onclose = () => {
-    $("#live-dot").classList.remove("on");
+    socketFailures += opened ? 0 : 1;
+    if (socketFailures >= 3) return pollLog();
+    setLive("off");
     setTimeout(connectLog, 2000);
   };
+}
+
+async function pollLog() {
+  setLive("poll");
+  try {
+    for (const entry of await api(`/api/log?after=${lastSeq}`)) receive(entry);
+  } catch { setLive("off"); }
+  setTimeout(pollLog, 2000);
 }
 
 // ---------------------------------------------------------------- wiring

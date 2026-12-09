@@ -17,6 +17,7 @@ Start it with ``uv run hr-host``.
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -164,8 +165,10 @@ def create_app(
                 await ws.send_json(entry)
             while True:
                 await ws.send_json(await queue.get())
-        except (WebSocketDisconnect, RuntimeError):
+        except WebSocketDisconnect:
             pass
+        except Exception as exc:  # recorded so a dropped live log can be diagnosed from the log itself
+            state.log.add("host", "info", {"event": "log stream closed", "error": f"{type(exc).__name__}: {exc}"})
         finally:
             state.log.unsubscribe(queue)
 
@@ -190,7 +193,12 @@ def main() -> None:
     if not settings.db_path.exists():
         raise SystemExit(f"Database not found at {settings.db_path}. Build it with: uv run hr-build-db")
     print(f"HR MCP host on http://{settings.host}:{settings.port}  (model: {settings.llm_model})")
-    uvicorn.run(create_app(settings), host=settings.host, port=settings.port, log_level="warning")
+    log_level = os.environ.get("HOST_LOG_LEVEL", "warning")
+    # Idle connections stay open 75 s (uvicorn's default is 5 s). With 5 s, a client that pauses about
+    # 5 s between requests can send on a connection at the moment the server closes it, and Windows
+    # reports that as "connection aborted" (WinError 10053/10054). The evaluation runner hit exactly that.
+    uvicorn.run(create_app(settings), host=settings.host, port=settings.port, log_level=log_level,
+                timeout_keep_alive=75)
 
 
 if __name__ == "__main__":

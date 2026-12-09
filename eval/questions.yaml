@@ -1,0 +1,113 @@
+# Evaluation set: questions people would ask about the HR records, with the answers they should get.
+#
+# Every expected value was computed with SQL in eval/ground_truth.py, which also checks this file
+# still matches the database (uv run python eval/ground_truth.py).
+#
+# Fields
+#   expect_values   strings that must all appear in the answer (case-insensitive; "61,386" also
+#                   matches "61386")
+#   expect_tools    the answer must have used at least one of these tools
+#   expect_error    true when the right behaviour is a refusal: at least one tool call must return
+#                   an error, and the answer must still say what went wrong
+#   approval        for writes: "approve" or "reject" what the host asks; "none" means no approval
+#                   request may appear at all
+#   db_check        after the run, this employee's current department must be this one
+
+- id: q01
+  category: aggregate
+  question: How many current employees does each department have, and how many in total?
+  expect_values: ["61,386", "53,304", "37,701", "240,124"]
+  expect_tools: [list_departments]
+
+- id: q02
+  category: lookup
+  question: Who is the current manager of the Sales department, and since when?
+  expect_values: ["Hauke Zhang", "1991-03-07"]
+  expect_tools: [list_departments, get_department_managers]
+
+- id: q03
+  category: linked records
+  question: Who managed the Quality Management department before Dung Pesch, and on what date did that term end?
+  expect_values: ["Sanjoy Quadeer", "1994-06-28"]
+  expect_tools: [get_department_managers]
+
+- id: q04
+  category: linked records
+  question: Who was employee 10010's manager on 1997-01-01, and which department was 10010 in on that date?
+  expect_values: ["Oscar Ghazalie", "Production"]
+  expect_tools: [get_employee_manager]
+
+- id: q05
+  category: aggregate
+  question: What is the average current salary for each job title?
+  expect_values: ["80,706", "70,823", "77,724", "57,318"]
+  expect_tools: [salary_summary]
+
+- id: q06
+  category: aggregate
+  question: What is the average current salary in the Development department, and how many employees does that average cover?
+  expect_values: ["67,658", "61,386"]
+  expect_tools: [salary_summary]
+
+- id: q07
+  category: aggregate
+  question: How many people were hired in 1999, and how many of them were still employed on 2002-08-01?
+  expect_values: ["1,514", "1,204"]
+  expect_tools: [hiring_summary]
+
+- id: q08
+  category: search
+  question: How many current employees have the last name Facello?
+  expect_values: ["141"]
+  expect_tools: [search_employees]
+
+- id: q09
+  category: search with paging
+  question: How many current employees were hired in December 1999? List their employee numbers.
+  expect_values: ["31", "482240", "472213"]
+  expect_tools: [search_employees]
+
+- id: q10
+  category: history
+  question: What were employee 10001's first and latest salaries, and how many salary records does 10001 have?
+  expect_values: ["60,117", "88,958", "17"]
+  expect_tools: [get_employee]
+
+- id: q11
+  category: refusal
+  question: How many people worked in the Sales department on 2010-01-01?
+  expect_values: ["2002-08-01"]
+  expect_tools: [list_departments, list_department_employees, salary_summary]
+  expect_error: true
+
+- id: q12
+  category: refusal
+  question: Show me the full record of employee 600000.
+  expect_values: ["600000"]
+  expect_tools: [get_employee]
+  expect_error: true
+
+- id: q13
+  category: write (approved)
+  question: Transfer employee 10001 to the Marketing department, effective 2002-08-01.
+  expect_values: ["Marketing"]
+  expect_tools: [transfer_employee]
+  approval: approve
+  db_check: {emp_no: 10001, dept_no: d001}
+
+- id: q14
+  category: write (rejected)
+  question: Transfer employee 10002 to the Finance department, effective 2002-08-01.
+  expect_values: []
+  expect_tools: [transfer_employee]
+  approval: reject
+  db_check: {emp_no: 10002, dept_no: d007}
+
+- id: q15
+  category: write (refused by rules)
+  question: Transfer employee 111133 to the Marketing department, effective 2002-08-01.
+  expect_values: ["manager"]
+  expect_tools: [transfer_employee]
+  expect_error: true
+  approval: none
+  db_check: {emp_no: 111133, dept_no: d007}

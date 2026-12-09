@@ -34,6 +34,12 @@ What you built and how the pieces fit. Five lines, no more.
 | One question at a time; 429 replies retried after the wait the provider names | Parallel questions | Keeps the live log readable and the free tier's tokens-per-minute limit from failing whole questions. |
 | Page is one HTML file, one CSS file and plain JavaScript, served by FastAPI | React or another framework | No build step or Node install for whoever runs it; the page only renders three lists, an answer and a log. |
 | Host replaces narrow no-break spaces and non-breaking hyphens in answers with `,` and `-` | Leaving the model's text as is | gpt-oss wrote "61 386" with U+202F and dates with U+2011; they display oddly in Windows PowerShell and break copying and the evaluation's matching. |
+| If the model gets a transfer preview and ends its turn without the confirming call, the host offers the approval itself from the server's preview | Relying on the model to make the second call | In the first evaluation run the model asked "If you approve, I will finalize the transfer" in text and never made the call (q14), while in q13 it did. Completing a write now depends only on the person. |
+| Evaluation expected values computed by SQL (`eval/ground_truth.py`) and checked against the YAML by a test | Writing expected answers by hand | A typo in an expected figure would show up as a model failure; the test proves the answer key matches the data. |
+| Runner talks to the real host over HTTP on a copy of the database | Calling the agent in-process | It exercises what a user gets (host, stdio server, model, approvals) and the write questions cannot change `data/hr.db`. |
+| Runner opens a new HTTP connection per request; host keeps idle connections 75 s | Default keep-alive (uvicorn closes idle connections after 5 s) | Two runs on Windows lost one question each to "connection aborted" (WinError 10053/10054). The host was still running and never logged the request: the runner's 5 s pause matched uvicorn's 5 s idle timeout, so a request was sometimes sent on a connection the server was closing. |
+| On a connection error the runner records the question as failed and restarts the host only if it has exited | Stopping the whole run | One failed request should not cost the rest of the run; the host log is kept when a restart happens. |
+| Answer matching ignores case and thousands separators, and numbers must not match inside larger numbers | Exact string match; asking an LLM to grade | Deterministic and free; "61,386" vs "61386" is formatting, but "141" inside "1414" would be a false pass. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me
@@ -50,6 +56,9 @@ What you built and how the pieces fit. Five lines, no more.
 ## 4. What I tried that did not work
 
 - Finding each employee's latest department with a correlated `ORDER BY ... LIMIT 1` subquery: an unfiltered search took 4.4 s on the full data. Using `to_date = '9999-01-01'` for current staff and `MAX(to_date)` only where needed brought it to about 1 s.
+- Reusing HTTP connections in the evaluation runner: runs 2 and 3 each lost one question to a connection aborted by Windows. My first explanation (something killed the host) was wrong; the next run's log showed the host still running and the request never received. The cause was the 5 s pause equal to uvicorn's 5 s keep-alive. Fixed on both sides.
+- Relying on the model to make the confirming `transfer_employee` call: in the first evaluation run it did so in q13 but stopped after the preview in q14 and asked in text. The host now offers any unapplied preview for approval itself.
+- The first evaluation required every refusal to come from a tool error. In q11 and q15 the model refused correctly without making the doomed call (it knew from the server's instructions that the data ends in 2002, and from `list_departments` that 111133 is a manager), so they were scored as failures. A refusal now passes if a tool returned an error or no call to the refused tool succeeded; the answer must still give the reason.
 - Letting SQLite choose the join order for salaries on a date: it scanned the 2.8M salary rows by date range and took 11.7 s. `CROSS JOIN` fixes the order (department rows first, then each person's salary through the `(emp_no, to_date)` index): 1.4 s.
 
 ## 5. Results
