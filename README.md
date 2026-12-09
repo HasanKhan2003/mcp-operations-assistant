@@ -143,6 +143,22 @@ Open http://127.0.0.1:8000 for the page:
 | `WS /ws/log` | The same log, live |
 | `GET /api/health` | Whether the MCP server is running and a key is set |
 
+## Use the server from a real MCP client (VS Code + GitHub Copilot)
+
+Any MCP client that can start a stdio server can use `hr-mcp`. This repository includes
+[`.vscode/mcp.json`](.vscode/mcp.json), so VS Code with GitHub Copilot (the free plan is enough)
+picks the server up when you open the folder:
+
+1. Make a separate copy of the database for it, so changes made from VS Code do not touch
+   `data/hr.db` (which the evaluation expects unchanged):
+   `copy data\hr.db data\hr-vscode.db`
+2. Open this folder in VS Code. In `.vscode/mcp.json`, click **Start** above `hr-records`
+   (or run **MCP: List Servers** from the command palette and start it).
+3. Open Copilot Chat, switch the mode to **Agent**, and check that the `hr-records` tools are
+   ticked in the tools menu. Copilot asks for confirmation before it runs a tool.
+
+Screenshots of a session are in [`docs/real-client/`](docs/real-client/).
+
 ## Evaluation
 
 `eval/questions.yaml` holds 15 questions with the answers they should get: lookups, linked records,

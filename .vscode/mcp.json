@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "hr-records": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "hr-mcp"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "HR_DB_PATH": "data/hr-vscode.db"
+      }
+    }
+  }
+}
