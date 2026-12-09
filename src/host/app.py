@@ -10,6 +10,7 @@ Routes:
   GET  /api/log         protocol log entries (optionally ?after=<seq>)
   WS   /ws/log          the log: everything so far, then each new entry as it happens
   GET  /api/health      whether the MCP server is running and an LLM key is set
+  GET/POST /login       only when ACCESS_PASSWORD is set: the sign-in page (see access.py)
 
 Start it with ``uv run hr-host``.
 """
@@ -29,6 +30,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from host.access import protect, websocket_allowed
 from host.agent import Agent
 from host.config import Settings
 from host.llm import Llm, OpenAICompatibleLlm
@@ -105,6 +107,8 @@ def create_app(
 
     app = FastAPI(title="HR MCP host", lifespan=lifespan, default_response_class=Utf8JSONResponse)
     app.state.host = state
+    if settings.access_password:
+        protect(app, settings.access_password)
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -158,6 +162,9 @@ def create_app(
 
     @app.websocket("/ws/log")
     async def ws_log(ws: WebSocket) -> None:
+        if not websocket_allowed(app, ws):
+            await ws.close(code=1008)  # policy violation: not signed in
+            return
         await ws.accept()
         queue = state.log.subscribe()
         try:

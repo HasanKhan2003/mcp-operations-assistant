@@ -304,3 +304,50 @@ def test_answer_text_normalisation(raw, clean):
     from host.agent import normalise_text
 
     assert normalise_text(raw) == clean
+
+
+# --- optional password (deployed host) ----------------------------------------------------------
+
+
+def make_protected_client(db, password="s3cret"):
+    settings = Settings(llm_api_key="test", llm_base_url="http://unused", llm_model="scripted", db_path=db,
+                        access_password=password)
+    return TestClient(create_app(settings, llm_factory=lambda s, log: ScriptedLlm([])))
+
+
+def test_without_a_password_nothing_is_locked(writable_db):
+    client, _ = make_client(writable_db, [])
+    with client:
+        assert client.get("/api/server").status_code == 200
+        assert client.get("/login").status_code == 404  # no login page at all
+
+
+def test_password_locks_pages_api_and_log(writable_db):
+    with make_protected_client(writable_db) as client:
+        page = client.get("/", follow_redirects=False)
+        assert page.status_code == 303 and page.headers["location"] == "/login"
+        assert client.get("/api/server").status_code == 401
+        assert client.post("/api/ask", json={"question": "x"}).status_code == 401
+        assert client.get("/static/app.js", follow_redirects=False).status_code == 303
+        assert client.get("/api/health").status_code == 200  # left open for the platform's health check
+        with pytest.raises(Exception):
+            with client.websocket_connect("/ws/log") as ws:
+                ws.receive_json()
+
+
+def test_wrong_password_is_refused(writable_db):
+    with make_protected_client(writable_db) as client:
+        response = client.post("/login", data={"password": "guess"}, follow_redirects=False)
+        assert response.status_code == 401 and "Wrong password" in response.text
+        assert client.get("/api/server").status_code == 401
+
+
+def test_right_password_unlocks_everything(writable_db):
+    with make_protected_client(writable_db) as client:
+        response = client.post("/login", data={"password": "s3cret"}, follow_redirects=False)
+        assert response.status_code == 303 and "hr_access" in response.cookies
+        assert "s3cret" not in response.headers["set-cookie"]  # the cookie is not the password
+        assert client.get("/api/server").status_code == 200
+        assert client.get("/").status_code == 200
+        with client.websocket_connect("/ws/log") as ws:
+            assert ws.receive_json()["seq"] == 1

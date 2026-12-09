@@ -21,6 +21,7 @@ class Settings:
     port: int = 8000
     max_steps: int = 8  # model calls per question before the host gives up
     max_tool_result_chars: int = 12_000  # longer tool results are cut before going to the model
+    access_password: str = ""  # when set, the whole site needs this password (for a deployed host)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -35,4 +36,5 @@ class Settings:
             db_path=db_path,
             host=os.environ.get("HOST_BIND", "127.0.0.1"),
             port=int(os.environ.get("PORT", os.environ.get("HOST_PORT", "8000"))),
+            access_password=os.environ.get("ACCESS_PASSWORD", "").strip(),
         )

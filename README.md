@@ -31,8 +31,9 @@ is in [AI_USAGE.md](AI_USAGE.md).
 7. [Evaluation](#evaluation)
 8. [Tests](#tests)
 9. [Configuration](#configuration)
-10. [Troubleshooting](#troubleshooting)
-11. [Data source and licence](#data-source-and-licence)
+10. [Deployment](#deployment)
+11. [Troubleshooting](#troubleshooting)
+12. [Data source and licence](#data-source-and-licence)
 
 ---
 
@@ -132,6 +133,7 @@ mcp-operations-assistant/
 ├── pyproject.toml, uv.lock          dependencies (uv) and the commands hr-build-db, hr-mcp, hr-host
 ├── .env.example                     settings template (copy to .env)
 ├── .vscode/mcp.json                 VS Code configuration that starts the server as an MCP client would
+├── Dockerfile, .dockerignore        container image for deployment
 │
 ├── src/hr_mcp/                      THE MCP SERVER
 │   ├── server.py                    entry point (hr-mcp); creates the server, stricter argument checks
@@ -156,6 +158,7 @@ mcp-operations-assistant/
 │   ├── llm.py                       calls to the model (OpenAI-compatible API, Groq by default)
 │   ├── protocol_log.py              record of every message, streamed to the page
 │   ├── config.py                    settings from .env
+│   ├── access.py                    optional site password for a deployed host
 │   └── static/                      the page: index.html, app.js, styles.css (no build step)
 │
 ├── eval/
@@ -164,7 +167,7 @@ mcp-operations-assistant/
 │   ├── run_eval.py                  runs the questions through the host and scores them
 │   └── results/                     reports of each run (Markdown and JSON)
 │
-├── tests/                           201 tests (pytest); fixture_data.py is a 10-employee dataset
+├── tests/                           205 tests (pytest); fixture_data.py is a 10-employee dataset
 ├── docs/
 │   ├── real-client/                 screenshots and transcript from VS Code + GitHub Copilot
 │   └── ai-notes.md                  log of AI suggestions that were changed or rejected
@@ -370,7 +373,7 @@ per page; paging across several pages is covered by the tests (`test_paging_retu
 ## Tests
 
 ```bash
-uv run pytest            # 201 tests, about 1 minute (3 to 4 minutes on Windows)
+uv run pytest            # 205 tests, about 1 minute (3 to 4 minutes on Windows)
 ```
 
 The tests build a 10-employee database in exactly the format of the real dumps
@@ -404,6 +407,31 @@ Settings come from `.env` in the project folder (see [`.env.example`](.env.examp
 | `HOST_PORT` / `PORT` | `8000` | Host: port to listen on |
 | `HOST_BIND` | `127.0.0.1` | Host: address to listen on |
 | `HOST_LOG_LEVEL` | `warning` | Host: web server log level |
+| `ACCESS_PASSWORD` | (empty) | Host: when set, the whole site asks for this password first (for a deployed host). Empty means no sign-in, as when running locally. |
+
+---
+
+## Deployment
+
+The repository includes a [`Dockerfile`](Dockerfile) that packages the host, the MCP server and a
+ready-built database in one image. The database is built while the image is built (about
+170 MB download), so the container starts in seconds. Inside the container the host still starts
+the MCP server as a child process over stdio, exactly as it does locally.
+
+```bash
+docker build -t hr-mcp .
+docker run -p 8000:8000 -e LLM_API_KEY=your-key -e ACCESS_PASSWORD=choose-one hr-mcp
+```
+
+On a hosting platform that builds from a Dockerfile (for example Render's free web service):
+
+1. Create a web service from this repository; the platform detects the `Dockerfile`.
+2. Set the environment variables `LLM_API_KEY` (secret) and `ACCESS_PASSWORD`.
+3. Set the health check path to `/api/health` (it stays open without the password).
+
+Set `ACCESS_PASSWORD` on any public deployment: without it, anyone with the link can spend the
+LLM quota and approve transfers. Changes made in a deployed demo last until the container
+restarts, after which the database is back to its original state.
 
 ---
 
