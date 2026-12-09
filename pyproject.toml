@@ -17,6 +17,7 @@ dependencies = [
 [project.scripts]
 hr-build-db = "hr_mcp.build_db:main"
 hr-mcp = "hr_mcp.server:main"
+hr-host = "host.app:main"
 
 [dependency-groups]
 dev = [

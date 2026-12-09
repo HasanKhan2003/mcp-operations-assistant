@@ -47,6 +47,7 @@ uv run pytest
 | `tests/test_resources_prompts.py` | Resources and prompts, including bad arguments |
 | `tests/test_stdio_protocol.py` | The server as a separate process: handshake, raw JSON-RPC, broken messages, exit behaviour |
 | `tests/test_mcp_client.py` | The host's stdio client: handshake, lists, calls, errors, message log, concurrent requests, server exit |
+| `tests/test_host.py` | Host API and agent loop with a scripted model: answers, tool errors, step limit, approval and rejection of writes, live log |
 
 The tests build a 10-employee database in the same format as the real dumps, so they run in
 seconds without the 170 MB download.
@@ -107,6 +108,29 @@ All dates default to 2002-08-01, the last date in the data.
 | `employee_profile_review` | `emp_no` | Summarise one employee's record from `get_employee` and `get_employee_manager` |
 | `department_report` | `dept_no`, `as_of` (optional) | Headcount, manager history, salary by title and hiring per year |
 | `transfer_check` | `emp_no`, `to_dept_no` | Check the employee and get a transfer preview; apply only after approval |
+
+## Run the web host
+
+Put your LLM key in `.env` first (`copy .env.example .env`, then set `LLM_API_KEY`). Groq is the
+default; any OpenAI-compatible endpoint works by changing `LLM_BASE_URL` and `LLM_MODEL`.
+
+```bash
+uv run hr-host        # http://127.0.0.1:8000
+```
+
+The host starts the MCP server as a child process, runs the handshake, and lists its tools,
+resources and prompts. For each question it sends the tools to the model, runs the tool calls the
+model asks for, and returns the answer. A `transfer_employee` call that would save a change is held
+until a person approves it.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/server` | Server details, tools, resources, templates, prompts, model |
+| `POST /api/ask` | `{"question": "..."}` → answer, tool steps, model calls, or a pending approval |
+| `POST /api/approve` | `{"approval_id": "...", "approve": true}` → continues the question |
+| `GET /api/log` | Every protocol message so far (`?after=<seq>` for newer ones) |
+| `WS /ws/log` | The same log, live |
+| `GET /api/health` | Whether the MCP server is running and a key is set |
 
 ## Data source
 

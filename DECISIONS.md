@@ -29,6 +29,9 @@ What you built and how the pieces fit. Five lines, no more.
 | Protocol tests drive the server as a subprocess with raw JSON-RPC, no client library | Testing only through the SDK client | Checks the bytes a real client receives: one JSON object per line, LF endings, correct error codes, the process surviving bad input. |
 | Host's MCP client written by hand against the JSON-RPC wire format (`host/mcp_client.py`, about 200 lines) | The SDK's `Client` | The page must show every message in both directions exactly as sent; owning the client makes that a one-line log call at the single write and read points. The server side still uses the SDK, and the protocol tests check the two agree. |
 | Child process driven with `subprocess.Popen` and reader threads | `asyncio.create_subprocess_exec` | On Windows asyncio subprocesses need the Proactor event loop; uvicorn with `--reload` runs the Selector loop, where they fail. Threads work under either. |
+| The host holds back any `transfer_employee` call that carries a `confirm_token` until a person clicks Approve | Trusting the model to ask first | The model can be wrong or be talked into it; the person's click is the one step it cannot skip. The preview call changes nothing, so it runs without asking. |
+| Model reached through the `openai` package with a configurable base URL; Groq `openai/gpt-oss-120b` by default | Groq's own SDK | Swapping to another free provider (Gemini, OpenRouter) is a `.env` change. |
+| One question at a time; 429 replies retried after the wait the provider names | Parallel questions | Keeps the live log readable and the free tier's tokens-per-minute limit from failing whole questions. |
 | Dates default to 2002-08-01 and are refused outside 1985-01-01 to 2002-08-01 | Using today's date | The data stops in 2002; "today" in 2026 would make every current-state answer empty. |
 
 ## 3. Things in the data or the problem that surprised me
