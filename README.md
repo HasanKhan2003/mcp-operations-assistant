@@ -46,6 +46,7 @@ uv run pytest
 | `tests/test_transfer.py` | Preview, token rules, every refusal, audit log, rollback on failure |
 | `tests/test_resources_prompts.py` | Resources and prompts, including bad arguments |
 | `tests/test_stdio_protocol.py` | The server as a separate process: handshake, raw JSON-RPC, broken messages, exit behaviour |
+| `tests/test_mcp_client.py` | The host's stdio client: handshake, lists, calls, errors, message log, concurrent requests, server exit |
 
 The tests build a 10-employee database in the same format as the real dumps, so they run in
 seconds without the 170 MB download.
