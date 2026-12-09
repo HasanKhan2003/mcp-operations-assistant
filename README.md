@@ -353,7 +353,7 @@ Model `openai/gpt-oss-120b` on Groq (free tier). Reports are in [`eval/results/`
 | Run | Passed | Model calls | Tool calls | Tokens | What changed afterwards |
 |---|---|---|---|---|---|
 | 1 | 12 / 15 | 34 | 19 | 76,493 | q14: the model stopped after the preview, so the host now offers unapplied previews for approval. q11, q15: the model refused correctly without a failing tool call, so the refusal check now accepts that. |
-| 2 | stopped at q03 | — | — | — | Connection aborted (WinError 10053) |
+| 2 | stopped at q03 | n/a | n/a | n/a | Connection aborted (WinError 10053) |
 | 3 | 14 / 15 | 34 | 20 | 78,744 | q12 lost to a connection reset; cause: the runner's 5 s pause matched the server's 5 s keep-alive. Fixed in the runner and the host. |
 | 4 (q11, q12) | 2 / 2 | 3 | 1 | 5,394 | Confirms the connection fix. |
 
